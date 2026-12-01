@@ -11,22 +11,32 @@ if (!globalThis.crypto) {
 async function bootstrap() {
   console.log('Starting bytebot-agent application...');
 
-  try {
-    const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule);
 
-    // Configure body parser with increased payload size limit (50MB)
-    app.use(json({ limit: '50mb' }));
-    app.use(urlencoded({ limit: '50mb', extended: true }));
+  // Configure body parser with increased payload size limit (50MB)
+  app.use(json({ limit: '50mb' }));
+  app.use(urlencoded({ limit: '50mb', extended: true }));
 
-    // Enable CORS
+  // CORS is closed by default: the bundled UI proxies every request server-side,
+  // so it never needs CORS. Set BYTEBOT_CORS_ORIGIN (comma separated) only when
+  // the API is called directly from a browser.
+  const corsOrigins = process.env.BYTEBOT_CORS_ORIGIN?.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  if (corsOrigins?.length) {
     app.enableCors({
-      origin: '*',
+      origin: corsOrigins,
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
     });
-
-    await app.listen(process.env.PORT ?? 9991);
-  } catch (error) {
-    console.error('Error starting application:', error);
   }
+
+  await app.listen(process.env.PORT ?? 9991);
 }
-bootstrap();
+
+bootstrap().catch((error) => {
+  // Previously this only logged: the process stayed up looking healthy while
+  // doing nothing (no database, bad schema, missing config all looked "fine").
+  console.error('Error starting application:', error);
+  process.exit(1);
+});

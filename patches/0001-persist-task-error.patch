@@ -1,0 +1,39 @@
+Persist the failure reason on Task.error (3 call sites in agent.processor.ts).
+
+Applied locally and verified with `npm run build` in packages/bytebot-agent.
+Carried as a patch because the GitHub tool writes whole files only, and the
+processor is 426 lines. Apply from the repo root with:
+
+  git apply patches/0001-persist-task-error.patch
+
+diff --git a/packages/bytebot-agent/src/agent/agent.processor.ts b/packages/bytebot-agent/src/agent/agent.processor.ts
+index c48912f..328a3d7 100644
+--- a/packages/bytebot-agent/src/agent/agent.processor.ts
++++ b/packages/bytebot-agent/src/agent/agent.processor.ts
+@@ -192,6 +192,7 @@ export class AgentProcessor {
+         );
+         await this.tasksService.update(taskId, {
+           status: TaskStatus.FAILED,
++          error: `No service found for model provider: ${model.provider}`,
+         });
+         this.isProcessing = false;
+         this.currentTaskId = null;
+@@ -218,6 +219,7 @@ export class AgentProcessor {
+         );
+         await this.tasksService.update(taskId, {
+           status: TaskStatus.FAILED,
++          error: 'The model returned an empty response (no content blocks).',
+         });
+         this.isProcessing = false;
+         this.currentTaskId = null;
+@@ -395,6 +397,10 @@ export class AgentProcessor {
+         );
+         await this.tasksService.update(taskId, {
+           status: TaskStatus.FAILED,
++          // Persist the reason: it previously only reached the server log, so the
++          // UI showed an unexplained "failed" for every error, including a
++          // retired model returning 404.
++          error: String(error?.message ?? error).slice(0, 2000),
+         });
+         this.isProcessing = false;
+         this.currentTaskId = null;

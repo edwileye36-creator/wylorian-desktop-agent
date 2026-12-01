@@ -20,17 +20,31 @@ import { OPENAI_MODELS } from '../openai/openai.constants';
 import { GOOGLE_MODELS } from '../google/google.constants';
 import { BytebotAgentModel } from 'src/agent/agent.types';
 
-const geminiApiKey = process.env.GEMINI_API_KEY;
-const anthropicApiKey = process.env.ANTHROPIC_API_KEY;
-const openaiApiKey = process.env.OPENAI_API_KEY;
+/**
+ * Resolved per request, not at import time. Reading process.env at module scope
+ * runs before ConfigModule has loaded any .env file, so the model list used to
+ * come back permanently empty and the UI showed a silent blank dropdown.
+ * BYTEBOT_MODELS (a JSON array of BytebotAgentModel) overrides the built-ins.
+ */
+function configuredModels(): BytebotAgentModel[] {
+  const override = process.env.BYTEBOT_MODELS;
+  if (override) {
+    try {
+      const parsed = JSON.parse(override);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed as BytebotAgentModel[];
+      }
+    } catch {
+      // fall back to the built-in lists below
+    }
+  }
 
-const proxyUrl = process.env.BYTEBOT_LLM_PROXY_URL;
-
-const models = [
-  ...(anthropicApiKey ? ANTHROPIC_MODELS : []),
-  ...(openaiApiKey ? OPENAI_MODELS : []),
-  ...(geminiApiKey ? GOOGLE_MODELS : []),
-];
+  return [
+    ...(process.env.ANTHROPIC_API_KEY ? ANTHROPIC_MODELS : []),
+    ...(process.env.OPENAI_API_KEY ? OPENAI_MODELS : []),
+    ...(process.env.GEMINI_API_KEY ? GOOGLE_MODELS : []),
+  ];
+}
 
 @Controller('tasks')
 export class TasksController {
@@ -68,6 +82,9 @@ export class TasksController {
 
   @Get('models')
   async getModels() {
+    const baseModels = configuredModels();
+    const proxyUrl = process.env.BYTEBOT_LLM_PROXY_URL;
+
     if (proxyUrl) {
       try {
         const response = await fetch(`${proxyUrl}/model/info`, {
@@ -87,7 +104,7 @@ export class TasksController {
         const proxyModels = await response.json();
 
         // Map proxy response to BytebotAgentModel format
-        const models: BytebotAgentModel[] = proxyModels.data.map(
+        const mapped: BytebotAgentModel[] = proxyModels.data.map(
           (model: any) => ({
             provider: 'proxy',
             name: model.litellm_params.model,
@@ -96,7 +113,8 @@ export class TasksController {
           }),
         );
 
-        return models;
+        // Proxy models augment the direct providers instead of replacing them.
+        return [...baseModels, ...mapped];
       } catch (error) {
         if (error instanceof HttpException) {
           throw error;
@@ -107,7 +125,8 @@ export class TasksController {
         );
       }
     }
-    return models;
+
+    return baseModels;
   }
 
   @Get(':id')
