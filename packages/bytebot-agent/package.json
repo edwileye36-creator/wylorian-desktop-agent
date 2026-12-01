@@ -22,9 +22,9 @@
     "test:e2e": "jest --config ./test/jest-e2e.json"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.39.0",
+    "@anthropic-ai/sdk": "^1.15.0",
     "@bytebot/shared": "../shared",
-    "@google/genai": "^1.8.0",
+    "@google/genai": "^3.6.1",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.0.1",
@@ -37,7 +37,7 @@
     "@thallesp/nestjs-better-auth": "^1.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
-    "openai": "^5.8.2",
+    "openai": "^7.66.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "socket.io": "^4.8.1",
@@ -95,6 +95,6 @@
     }
   },
   "engines": {
-    "node": "20"
+    "node": ">=22"
   }
 }

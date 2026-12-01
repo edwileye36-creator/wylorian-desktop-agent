@@ -23,7 +23,7 @@ import {
   GoogleGenAI,
   Part,
 } from '@google/genai';
-import { v4 as uuid } from 'uuid';
+import { randomUUID } from 'node:crypto';
 import { DEFAULT_MODEL } from './google.constants';
 
 @Injectable()
@@ -281,7 +281,7 @@ export class GoogleService implements BytebotAgentService {
       if (part.functionCall) {
         return {
           type: MessageContentType.ToolUse,
-          id: part.functionCall.id || uuid(),
+          id: part.functionCall.id || randomUUID(),
           name: part.functionCall.name,
           input: part.functionCall.args,
         } as ToolUseContentBlock;

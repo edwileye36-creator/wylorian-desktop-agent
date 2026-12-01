@@ -62,7 +62,9 @@ export class AnthropicService implements BytebotAgentService {
         {
           model,
           max_tokens: maxTokens * 2,
-          thinking: { type: 'disabled' },
+          // `thinking` is deliberately omitted rather than disabled: current
+          // Claude models run adaptive thinking and reject being turned off,
+          // while older ones default to off anyway.
           system: [
             {
               type: 'text',
@@ -159,35 +161,56 @@ export class AnthropicService implements BytebotAgentService {
   private formatAnthropicResponse(
     content: Anthropic.ContentBlock[],
   ): MessageContentBlock[] {
-    return content.map((block) => {
+    const blocks: MessageContentBlock[] = [];
+
+    for (const block of content) {
       switch (block.type) {
         case 'text':
-          return {
+          blocks.push({
             type: MessageContentType.Text,
             text: block.text,
-          } as TextContentBlock;
+          } as TextContentBlock);
+          break;
 
         case 'tool_use':
-          return {
+          blocks.push({
             type: MessageContentType.ToolUse,
             id: block.id,
             name: block.name,
             input: block.input,
-          } as ToolUseContentBlock;
+          } as ToolUseContentBlock);
+          break;
 
         case 'thinking':
-          return {
+          blocks.push({
             type: MessageContentType.Thinking,
             thinking: block.thinking,
             signature: block.signature,
-          } as ThinkingContentBlock;
+          } as ThinkingContentBlock);
+          break;
 
         case 'redacted_thinking':
-          return {
+          blocks.push({
             type: MessageContentType.RedactedThinking,
             data: block.data,
-          } as RedactedThinkingContentBlock;
+          } as RedactedThinkingContentBlock);
+          break;
+
+        default:
+          // Newer SDKs add block types (server tool use, MCP results, and so
+          // on). Keep them in the transcript instead of returning undefined
+          // and silently truncating the turn.
+          this.logger.warn(
+            `Unhandled Anthropic content block type: ${(block as { type: string }).type}`,
+          );
+          blocks.push({
+            type: MessageContentType.Text,
+            text: JSON.stringify(block),
+          } as TextContentBlock);
+          break;
       }
-    });
+    }
+
+    return blocks;
   }
 }

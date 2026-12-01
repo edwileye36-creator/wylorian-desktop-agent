@@ -1,5 +1,5 @@
 # Base image
-FROM node:20-alpine
+FROM node:24-alpine
 
 # Declare build arguments
 ARG BYTEBOT_AGENT_BASE_URL
