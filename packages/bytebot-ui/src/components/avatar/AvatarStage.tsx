@@ -113,6 +113,11 @@ export function AvatarStage({
         roughness: 0.85,
         metalness: 0,
       });
+      const dressMat = new THREE.MeshStandardMaterial({
+        color: 0x6b4a3c,
+        roughness: 0.78,
+        metalness: 0,
+      });
       const hairMat = new THREE.MeshStandardMaterial({
         color: 0x1b1714,
         roughness: 0.6,
@@ -120,39 +125,76 @@ export function AvatarStage({
       });
 
       const torso = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.23, 0.46, 8, 20),
-        clothMat,
+        new THREE.CapsuleGeometry(0.2, 0.3, 8, 20),
+        dressMat,
       );
-      torso.position.y = 1.02;
+      torso.position.y = 1.06;
       torso.castShadow = true;
       rig.add(torso);
 
-      const hips = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.2, 0.18, 6, 16),
-        clothMat,
+      const waist = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.152, 0.1, 6, 16),
+        dressMat,
       );
-      hips.position.y = 0.68;
+      waist.position.y = 0.89;
+      waist.castShadow = true;
+      rig.add(waist);
+
+      const hips = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.225, 0.12, 6, 16),
+        dressMat,
+      );
+      hips.position.y = 0.72;
       hips.castShadow = true;
       rig.add(hips);
 
+      // A-line skirt: the clearest silhouette cue on a low-poly figure.
+      const skirt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.285, 0.34, 24),
+        dressMat,
+      );
+      skirt.position.y = 0.56;
+      skirt.castShadow = true;
+      rig.add(skirt);
+
       // Head hangs off a neck pivot so gaze and tilt read naturally.
       const neck = new THREE.Group();
-      neck.position.set(0, 1.4, 0);
+      neck.position.set(0, 1.34, 0);
       rig.add(neck);
 
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 32, 32), skinMat);
-      head.position.y = 0.12;
-      head.scale.set(1, 1.08, 0.96);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.178, 32, 32), skinMat);
+      head.position.y = 0.11;
+      head.scale.set(0.98, 1.06, 0.99);
       head.castShadow = true;
       neck.add(head);
 
       const hairCap = new THREE.Mesh(
-        new THREE.SphereGeometry(0.196, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.42),
+        new THREE.SphereGeometry(0.184, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.46),
         hairMat,
       );
-      hairCap.position.y = 0.135;
+      hairCap.position.y = 0.125;
       hairCap.castShadow = true;
       neck.add(hairCap);
+
+      // Long hair: a back mass past the shoulders plus two side strands.
+      const hairBack = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.135, 0.34, 8, 18),
+        hairMat,
+      );
+      hairBack.position.set(0, -0.1, -0.05);
+      hairBack.scale.set(1, 1, 0.62);
+      hairBack.castShadow = true;
+      neck.add(hairBack);
+
+      for (const side of [-1, 1] as const) {
+        const strand = new THREE.Mesh(
+          new THREE.CapsuleGeometry(0.043, 0.3, 6, 12),
+          hairMat,
+        );
+        strand.position.set(side * 0.132, -0.07, 0.03);
+        strand.castShadow = true;
+        neck.add(strand);
+      }
 
       const eyeGeo = new THREE.SphereGeometry(0.021, 16, 16);
       const eyeMat = new THREE.MeshStandardMaterial({
@@ -162,7 +204,7 @@ export function AvatarStage({
       const eyes: Three.Mesh[] = [];
       for (const x of [-0.062, 0.062]) {
         const eye = new THREE.Mesh(eyeGeo, eyeMat);
-        eye.position.set(x, 0.145, 0.168);
+        eye.position.set(x, 0.135, 0.157);
         neck.add(eye);
         eyes.push(eye);
       }
@@ -172,33 +214,33 @@ export function AvatarStage({
         new THREE.SphereGeometry(0.052, 16, 16),
         new THREE.MeshStandardMaterial({ color: 0x7d4b45, roughness: 0.6 }),
       );
-      jaw.position.set(0, 0.055, 0.17);
+      jaw.position.set(0, 0.05, 0.16);
       jaw.scale.set(1.5, 0.32, 0.6);
       neck.add(jaw);
 
       // Arms hang from shoulder pivots so a gesture rotates the whole limb.
       const makeArm = (side: -1 | 1): Three.Group => {
         const pivot = new THREE.Group();
-        pivot.position.set(side * 0.295, 1.27, 0);
+        pivot.position.set(side * 0.268, 1.22, 0);
         rig.add(pivot);
 
         const upper = new THREE.Mesh(
-          new THREE.CapsuleGeometry(0.062, 0.26, 6, 14),
-          clothMat,
+          new THREE.CapsuleGeometry(0.05, 0.26, 6, 14),
+          dressMat,
         );
         upper.position.y = -0.16;
         upper.castShadow = true;
         pivot.add(upper);
 
         const fore = new THREE.Mesh(
-          new THREE.CapsuleGeometry(0.052, 0.24, 6, 14),
+          new THREE.CapsuleGeometry(0.043, 0.24, 6, 14),
           skinMat,
         );
         fore.position.y = -0.44;
         fore.castShadow = true;
         pivot.add(fore);
 
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 16), skinMat);
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), skinMat);
         hand.position.y = -0.6;
         hand.scale.set(1, 1.15, 0.7);
         hand.castShadow = true;
@@ -212,19 +254,19 @@ export function AvatarStage({
 
       for (const side of [-1, 1] as const) {
         const leg = new THREE.Mesh(
-          new THREE.CapsuleGeometry(0.075, 0.4, 6, 14),
+          new THREE.CapsuleGeometry(0.058, 0.42, 6, 14),
           clothMat,
         );
-        leg.position.set(side * 0.115, 0.34, 0);
+        leg.position.set(side * 0.1, 0.32, 0);
         leg.castShadow = true;
         rig.add(leg);
 
         const foot = new THREE.Mesh(
-          new THREE.CapsuleGeometry(0.062, 0.1, 6, 12),
+          new THREE.CapsuleGeometry(0.052, 0.1, 6, 12),
           new THREE.MeshStandardMaterial({ color: 0x151210, roughness: 0.8 }),
         );
         foot.rotation.z = Math.PI / 2;
-        foot.position.set(side * 0.115, 0.06, 0.03);
+        foot.position.set(side * 0.1, 0.05, 0.03);
         foot.castShadow = true;
         rig.add(foot);
       }
@@ -273,8 +315,8 @@ export function AvatarStage({
         headPitch: 0,
         headYaw: 0,
         lean: 0,
-        armRight: 12 * DEG,
-        armLeft: -12 * DEG,
+        armRight: 10 * DEG,
+        armLeft: -10 * DEG,
         jaw: 0,
       };
 
@@ -293,8 +335,8 @@ export function AvatarStage({
         let headPitch = 0;
         let headYaw = Math.sin(t * 0.45) * 0.07;
         let lean = 0;
-        let armRight = 12 * DEG;
-        let armLeft = -12 * DEG;
+        let armRight = 10 * DEG;
+        let armLeft = -10 * DEG;
         let jawOpen = 0;
 
         if (active === "listening") {
@@ -303,21 +345,22 @@ export function AvatarStage({
         } else if (active === "thinking") {
           headPitch = -0.12;
           headYaw = Math.sin(t * 0.7) * 0.14;
-          armRight = 26 * DEG;
+          armRight = 18 * DEG;
           lean = 0.01;
         } else if (active === "talking") {
           headPitch = Math.sin(t * 2.1) * 0.03;
           jawOpen =
             Math.max(0, level > 0 ? level : 0.35 + Math.sin(t * 9) * 0.25) * 0.9;
-          armRight = 20 * DEG + Math.sin(t * 1.6) * 6 * DEG;
-          armLeft = -18 * DEG + Math.sin(t * 1.3 + 1) * 5 * DEG;
+          armRight = 16 * DEG + Math.sin(t * 1.6) * 5 * DEG;
+          armLeft = -14 * DEG + Math.sin(t * 1.3 + 1) * 4 * DEG;
         } else if (active === "acting") {
           // Reaching for the mouse: right arm up and forward, torso toward it.
           const reach = 0.5 + Math.sin(t * 1.1) * 0.5;
           headPitch = 0.16;
           headYaw = 0.2;
           lean = -0.05;
-          armRight = (58 + reach * 26) * DEG;
+          // Forward reach comes from rotation.x below, not from splaying out.
+          armRight = (18 + reach * 8) * DEG;
         }
 
         pose.headPitch = approach(pose.headPitch, headPitch, 0.12);
@@ -342,10 +385,11 @@ export function AvatarStage({
           rig.position.x = pose.lean;
           rig.rotation.z = Math.sin(t * 0.8) * 0.006;
           torso.scale.y = 1 + breath;
-          torso.position.y = 1.02 + breath * 0.5;
-          rightPivot.rotation.z = -pose.armRight;
-          leftPivot.rotation.z = -pose.armLeft;
-          rightPivot.rotation.x = active === "acting" ? -0.45 : 0;
+          torso.position.y = 1.06 + breath * 0.5;
+          rightPivot.rotation.z = pose.armRight;
+          leftPivot.rotation.z = pose.armLeft;
+          rightPivot.rotation.x =
+            active === "acting" ? -1.05 : approach(rightPivot.rotation.x, 0, 0.1);
           jaw.scale.y = 0.32 + pose.jaw * 0.75;
 
           const eyeScale = blinkLeft > 0 ? 0.12 : 1;
